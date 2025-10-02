@@ -1,0 +1,453 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  Modal,
+  TextInput,
+  ScrollView,
+  Alert,
+} from 'react-native';
+import { Calendar, DateData } from 'react-native-calendars';
+import { Ionicons } from '@expo/vector-icons';
+import { useHabitStore } from '../../store/useHabitStore';
+import { ColorPicker } from '../../components/ColorPicker';
+import { AutoSuggestInput } from '../../components/AutoSuggestInput';
+import { Expense } from '../../types';
+
+const CATEGORY_ICONS: { [key: string]: string } = {
+  Food: 'fast-food',
+  Travel: 'car',
+  Shopping: 'cart',
+  Bills: 'flash',
+  Misc: 'cube',
+};
+
+export default function ExpensesScreen() {
+  const { expenses, selectedDate, setSelectedDate, addExpense, updateExpense, deleteExpense, copyYesterdayData } = useHabitStore();
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  
+  const [category, setCategory] = useState<Expense['category']>('Food');
+  const [title, setTitle] = useState('');
+  const [amount, setAmount] = useState('');
+  const [colorTag, setColorTag] = useState('#FFD166');
+
+  const resetForm = () => {
+    setCategory('Food');
+    setTitle('');
+    setAmount('');
+    setColorTag('#FFD166');
+    setEditingExpense(null);
+  };
+
+  const handleSave = async () => {
+    if (!amount.trim() || parseFloat(amount) <= 0) {
+      Alert.alert('Error', 'Please enter a valid amount');
+      return;
+    }
+
+    const expenseData = {
+      category,
+      title,
+      amount: parseFloat(amount),
+      colorTag,
+      date: selectedDate,
+    };
+
+    if (editingExpense) {
+      await updateExpense(editingExpense.id, expenseData);
+    } else {
+      await addExpense(expenseData);
+    }
+
+    setModalVisible(false);
+    resetForm();
+  };
+
+  const handleEdit = (expense: Expense) => {
+    setEditingExpense(expense);
+    setCategory(expense.category);
+    setTitle(expense.title || '');
+    setAmount(expense.amount.toString());
+    setColorTag(expense.colorTag);
+    setModalVisible(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    Alert.alert('Delete Expense', 'Are you sure you want to delete this expense?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => deleteExpense(id) },
+    ]);
+  };
+
+  const expensesByDate = expenses.reduce((acc, expense) => {
+    if (!acc[expense.date]) {
+      acc[expense.date] = 0;
+    }
+    acc[expense.date] += expense.amount;
+    return acc;
+  }, {} as { [date: string]: number });
+
+  const markedDates = Object.keys(expensesByDate).reduce((acc, date) => {
+    const total = expensesByDate[date];
+    acc[date] = {
+      marked: true,
+      dotColor: total > 1000 ? '#EF476F' : '#52B788',
+    };
+    return acc;
+  }, {} as any);
+
+  markedDates[selectedDate] = {
+    ...markedDates[selectedDate],
+    selected: true,
+    selectedColor: '#FFD166',
+  };
+
+  const todaysExpenses = expenses.filter((e) => e.date === selectedDate);
+  const todaysTotal = todaysExpenses.reduce((sum, e) => sum + e.amount, 0);
+
+  const existingTitles = [...new Set(expenses.map((e) => e.title).filter(Boolean))] as string[];
+
+  return (
+    <View style={styles.container}>
+      <Calendar
+        current={selectedDate}
+        onDayPress={(day: DateData) => setSelectedDate(day.dateString)}
+        markedDates={markedDates}
+        theme={{
+          todayTextColor: '#FFD166',
+          arrowColor: '#FFD166',
+        }}
+      />
+
+      <View style={styles.actionsBar}>
+        <TouchableOpacity
+          style={styles.copyButton}
+          onPress={() => copyYesterdayData('expenses')}
+        >
+          <Ionicons name="copy" size={20} color="#fff" />
+          <Text style={styles.copyButtonText}>Copy Yesterday</Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.totalContainer}>
+        <Text style={styles.sectionTitle}>
+          Expenses for {new Date(selectedDate).toLocaleDateString()}
+        </Text>
+        {todaysTotal > 0 && (
+          <Text style={[styles.totalText, todaysTotal > 1000 && styles.highTotal]}>
+            ₹{todaysTotal.toFixed(2)}
+          </Text>
+        )}
+      </View>
+
+      <FlatList
+        data={todaysExpenses}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View style={styles.expenseItem}>
+            <View style={styles.expenseContent}>
+              <Ionicons
+                name={CATEGORY_ICONS[item.category] as any}
+                size={24}
+                color={item.colorTag}
+              />
+              <View style={styles.expenseInfo}>
+                <Text style={styles.expenseCategory}>{item.category}</Text>
+                {item.title && <Text style={styles.expenseTitle}>{item.title}</Text>}
+              </View>
+              <Text style={styles.expenseAmount}>₹{item.amount.toFixed(2)}</Text>
+            </View>
+            <View style={styles.expenseActions}>
+              <TouchableOpacity onPress={() => handleEdit(item)}>
+                <Ionicons name="create-outline" size={20} color="#4ECDC4" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => handleDelete(item.id)}>
+                <Ionicons name="trash-outline" size={20} color="#EF476F" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+        ListEmptyComponent={
+          <Text style={styles.emptyText}>No expenses for this day. Add one to track spending!</Text>
+        }
+      />
+
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => {
+          resetForm();
+          setModalVisible(true);
+        }}
+      >
+        <Ionicons name="add" size={32} color="#fff" />
+      </TouchableOpacity>
+
+      <Modal visible={modalVisible} animationType="slide" transparent>
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <ScrollView>
+              <Text style={styles.modalTitle}>
+                {editingExpense ? 'Edit Expense' : 'Add New Expense'}
+              </Text>
+
+              <Text style={styles.label}>Category</Text>
+              <View style={styles.categoryButtons}>
+                {(Object.keys(CATEGORY_ICONS) as Expense['category'][]).map((cat) => (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[
+                      styles.categoryButton,
+                      category === cat && styles.selectedCategory,
+                    ]}
+                    onPress={() => setCategory(cat)}
+                  >
+                    <Ionicons
+                      name={CATEGORY_ICONS[cat] as any}
+                      size={24}
+                      color={category === cat ? '#fff' : '#666'}
+                    />
+                    <Text
+                      style={[
+                        styles.categoryButtonText,
+                        category === cat && styles.selectedCategoryText,
+                      ]}
+                    >
+                      {cat}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.label}>Title (Optional)</Text>
+              <AutoSuggestInput
+                value={title}
+                onChangeText={setTitle}
+                suggestions={existingTitles}
+                placeholder="e.g., Lunch at cafe"
+              />
+
+              <Text style={styles.label}>Amount</Text>
+              <TextInput
+                style={styles.input}
+                value={amount}
+                onChangeText={setAmount}
+                placeholder="e.g., 250"
+                keyboardType="numeric"
+              />
+
+              <Text style={styles.label}>Color Tag</Text>
+              <ColorPicker selectedColor={colorTag} onColorSelect={setColorTag} />
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  style={[styles.button, styles.cancelButton]}
+                  onPress={() => {
+                    setModalVisible(false);
+                    resetForm();
+                  }}
+                >
+                  <Text style={styles.buttonText}>Cancel</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={handleSave}>
+                  <Text style={styles.buttonText}>Save</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  actionsBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    padding: 10,
+  },
+  copyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFD166',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 5,
+  },
+  copyButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  totalContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  totalText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#52B788',
+  },
+  highTotal: {
+    color: '#EF476F',
+  },
+  expenseItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 15,
+    marginHorizontal: 10,
+    marginVertical: 5,
+    borderRadius: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  expenseContent: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  expenseInfo: {
+    flex: 1,
+  },
+  expenseCategory: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  expenseTitle: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 2,
+  },
+  expenseAmount: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFD166',
+  },
+  expenseActions: {
+    flexDirection: 'row',
+    gap: 15,
+    marginLeft: 10,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#999',
+    padding: 20,
+  },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FFD166',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 5,
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    padding: 20,
+    maxHeight: '80%',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    marginBottom: 20,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginTop: 15,
+    marginBottom: 5,
+  },
+  categoryButtons: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginVertical: 10,
+  },
+  categoryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    gap: 5,
+  },
+  selectedCategory: {
+    backgroundColor: '#FFD166',
+    borderColor: '#FFD166',
+  },
+  categoryButtonText: {
+    fontSize: 14,
+    color: '#666',
+  },
+  selectedCategoryText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+    gap: 10,
+  },
+  button: {
+    flex: 1,
+    padding: 15,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#ccc',
+  },
+  saveButton: {
+    backgroundColor: '#FFD166',
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
