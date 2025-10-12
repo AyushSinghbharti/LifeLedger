@@ -1,49 +1,75 @@
-import React from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import React from "react";
+import { View, TouchableOpacity, StyleSheet, Platform } from "react-native";
+import { Colors } from "../constants/colors";
 
 interface ColorPickerProps {
   selectedColor: string;
   onColorSelect: (color: string) => void;
 }
 
-const COLORS = [
-  '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8',
-  '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B739', '#52B788',
-  '#EF476F', '#FFD166', '#06FFA5', '#118AB2', '#073B4C',
-];
+const COLORS = [...Colors.tags];
 
-export const ColorPicker: React.FC<ColorPickerProps> = ({ selectedColor, onColorSelect }) => {
+export const ColorPicker: React.FC<ColorPickerProps> = ({
+  selectedColor,
+  onColorSelect,
+}) => {
   return (
     <View style={styles.container}>
-      {COLORS.map((color) => (
-        <TouchableOpacity
-          key={color}
-          style={[
-            styles.colorOption,
-            { backgroundColor: color },
-            selectedColor === color && styles.selectedColor,
-          ]}
-          onPress={() => onColorSelect(color)}
-        />
-      ))}
+      {COLORS.map((color) => {
+        const isSelected = selectedColor === color;
+        return (
+          <TouchableOpacity
+            key={color}
+            activeOpacity={0.85}
+            onPress={() => onColorSelect(color)}
+            style={[
+              styles.colorOption,
+              {
+                backgroundColor: color,
+                transform: [{ scale: isSelected ? 1.1 : 1 }],
+                borderColor: isSelected ? Colors.primary : Colors.borderLight,
+              },
+            ]}
+          >
+            {isSelected && (
+              <View style={[styles.innerGlow, { borderColor: color }]} />
+            )}
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginVertical: 10,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginVertical: 12,
+    justifyContent: "center",
   },
   colorOption: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 2,
+    justifyContent: "center",
+    alignItems: "center",
+    ...Platform.select({
+      android: { elevation: 4 },
+      ios: {
+        shadowColor: "#000",
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+      },
+    }),
   },
-  selectedColor: {
-    borderWidth: 3,
-    borderColor: '#000',
+  innerGlow: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    backgroundColor: Colors.surface,
   },
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,54 +10,57 @@ import {
   Switch,
   ScrollView,
   Alert,
-} from 'react-native';
-import { Calendar } from 'react-native-calendars';
-import { Ionicons } from '@expo/vector-icons';
-import { useHabitStore } from '../../store/useHabitStore';
-import { ColorPicker } from '../../components/ColorPicker';
-import { AutoSuggestInput } from '../../components/AutoSuggestInput';
-import { Habit } from '../../types';
+} from "react-native";
+import { Calendar } from "react-native-calendars";
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useHabitStore } from "../../store/useHabitStore";
+import { ColorPicker } from "../../components/ColorPicker";
+import { AutoSuggestInput } from "../../components/AutoSuggestInput";
+import { Colors } from "../../constants/colors";
+import { Habit } from "../../types";
 
 export default function HabitsScreen() {
-  const { 
-    habits, 
-    selectedDate, 
-    setSelectedDate, 
-    addHabit, 
-    updateHabit, 
-    deleteHabit, 
-    toggleHabitCompletion, 
+  const {
+    habits,
+    selectedDate,
+    setSelectedDate,
+    addHabit,
+    updateHabit,
+    deleteHabit,
+    toggleHabitCompletion,
     copyYesterdayData,
-    loadHabits 
+    loadHabits,
   } = useHabitStore();
-  
+
   const [modalVisible, setModalVisible] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [statsModalVisible, setStatsModalVisible] = useState(false);
-  const [selectedHabitStats, setSelectedHabitStats] = useState<Habit | null>(null);
-  
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('');
+  const [selectedHabitStats, setSelectedHabitStats] = useState<Habit | null>(
+    null
+  );
+
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("");
   const [isTimeConsuming, setIsTimeConsuming] = useState(false);
-  const [hours, setHours] = useState('');
-  const [colorTag, setColorTag] = useState('#4ECDC4');
+  const [hours, setHours] = useState("");
+  const [colorTag, setColorTag] = useState("#4ECDC4");
 
   useEffect(() => {
     loadHabits();
   }, []);
 
   const resetForm = () => {
-    setTitle('');
-    setCategory('');
+    setTitle("");
+    setCategory("");
     setIsTimeConsuming(false);
-    setHours('');
-    setColorTag('#4ECDC4');
+    setHours("");
+    setColorTag("#4ECDC4");
     setEditingHabit(null);
   };
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert('Error', 'Please enter a habit title');
+      Alert.alert("Error", "Please enter a habit title");
       return;
     }
 
@@ -84,17 +87,17 @@ export default function HabitsScreen() {
   const handleEdit = (habit: Habit) => {
     setEditingHabit(habit);
     setTitle(habit.title);
-    setCategory(habit.category || '');
+    setCategory(habit.category || "");
     setIsTimeConsuming(habit.isTimeConsuming);
-    setHours(habit.hours?.toString() || '');
+    setHours(habit.hours?.toString() || "");
     setColorTag(habit.colorTag);
     setModalVisible(true);
   };
 
   const handleDelete = async (id: string) => {
-    Alert.alert('Delete Habit', 'Are you sure you want to delete this habit?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => deleteHabit(id) },
+    Alert.alert("Delete Habit", "Are you sure you want to delete this habit?", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => deleteHabit(id) },
     ]);
   };
 
@@ -102,22 +105,24 @@ export default function HabitsScreen() {
     if (habit.isTimeConsuming) {
       const currentValue = habit.completedDates?.[selectedDate];
       Alert.prompt(
-        'Hours Spent',
+        "Hours Spent",
         `How many hours did you spend on "${habit.title}"?`,
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: "Cancel", style: "cancel" },
           {
-            text: 'Save',
+            text: "Save",
             onPress: (value) => {
-              const hoursValue = parseFloat(value || '0');
+              const hoursValue = parseFloat(value || "0");
               if (hoursValue > 0) {
                 toggleHabitCompletion(habit.id, selectedDate, hoursValue);
               }
             },
           },
         ],
-        'plain-text',
-        typeof currentValue === 'number' ? currentValue.toString() : habit.hours?.toString() || '1'
+        "plain-text",
+        typeof currentValue === "number"
+          ? currentValue.toString()
+          : habit.hours?.toString() || "1"
       );
     } else {
       toggleHabitCompletion(habit.id, selectedDate);
@@ -127,11 +132,11 @@ export default function HabitsScreen() {
   const calculateStats = (habit: Habit) => {
     const completedDates = habit.completedDates || {};
     const dates = Object.keys(completedDates);
-    
+
     if (dates.length === 0) {
       return {
         totalDays: 0,
-        firstDay: 'N/A',
+        firstDay: "N/A",
         lastWeekCount: 0,
         lastMonthCount: 0,
         totalStreak: 0,
@@ -146,15 +151,17 @@ export default function HabitsScreen() {
     const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
     const oneMonthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-    const lastWeekCount = dates.filter(d => new Date(d) >= oneWeekAgo).length;
-    const lastMonthCount = dates.filter(d => new Date(d) >= oneMonthAgo).length;
+    const lastWeekCount = dates.filter((d) => new Date(d) >= oneWeekAgo).length;
+    const lastMonthCount = dates.filter(
+      (d) => new Date(d) >= oneMonthAgo
+    ).length;
 
     let currentStreak = 0;
     let checkDate = new Date(today);
     checkDate.setHours(0, 0, 0, 0);
-    
+
     while (true) {
-      const dateStr = checkDate.toISOString().split('T')[0];
+      const dateStr = checkDate.toISOString().split("T")[0];
       if (completedDates[dateStr]) {
         currentStreak++;
         checkDate.setDate(checkDate.getDate() - 1);
@@ -163,13 +170,16 @@ export default function HabitsScreen() {
       }
     }
 
-    const daysSinceStart = Math.floor((today.getTime() - new Date(firstDay).getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const daysSinceStart =
+      Math.floor(
+        (today.getTime() - new Date(firstDay).getTime()) / (1000 * 60 * 60 * 24)
+      ) + 1;
     const completionRate = (dates.length / daysSinceStart) * 100;
 
-    const totalHours = habit.isTimeConsuming 
+    const totalHours = habit.isTimeConsuming
       ? dates.reduce((sum, date) => {
           const value = completedDates[date];
-          return sum + (typeof value === 'number' ? value : 0);
+          return sum + (typeof value === "number" ? value : 0);
         }, 0)
       : 0;
 
@@ -191,7 +201,7 @@ export default function HabitsScreen() {
 
   // Build marked dates for calendar
   const markedDates: any = {};
-  
+
   habits.forEach((habit) => {
     const completedDates = habit.completedDates || {};
     Object.keys(completedDates).forEach((date) => {
@@ -207,12 +217,12 @@ export default function HabitsScreen() {
     markedDates[selectedDate] = {
       ...markedDates[selectedDate],
       selected: true,
-      selectedColor: '#E0F7F6',
+      selectedColor: Colors.border,
     };
   } else {
     markedDates[selectedDate] = {
       selected: true,
-      selectedColor: '#E0F7F6',
+      selectedColor: Colors.border,
     };
   }
 
@@ -224,7 +234,9 @@ export default function HabitsScreen() {
   }));
 
   const existingTitles = [...new Set(habits.map((h) => h.title))];
-  const existingCategories = [...new Set(habits.map((h) => h.category).filter(Boolean))] as string[];
+  const existingCategories = [
+    ...new Set(habits.map((h) => h.category).filter(Boolean)),
+  ] as string[];
 
   return (
     <View style={styles.container}>
@@ -235,10 +247,18 @@ export default function HabitsScreen() {
         markedDates={markedDates}
         markingType="multi-dot"
         theme={{
-          todayTextColor: '#4ECDC4',
-          arrowColor: '#4ECDC4',
-          selectedDayBackgroundColor: '#4ECDC4',
-          dotColor: '#4ECDC4',
+          backgroundColor: Colors.background,
+          calendarBackground: Colors.surface,
+          textSectionTitleColor: Colors.textSecondary,
+          dayTextColor: Colors.text,
+          todayTextColor: Colors.primary,
+          monthTextColor: Colors.text,
+          arrowColor: Colors.primary,
+          textDisabledColor: Colors.textMuted,
+          selectedDayBackgroundColor: Colors.primary,
+          selectedDayTextColor: "#fff",
+          dotColor: Colors.primary,
+          selectedDotColor: "#fff",
         }}
       />
 
@@ -246,7 +266,7 @@ export default function HabitsScreen() {
       <View style={styles.actionsBar}>
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={() => copyYesterdayData('habits')}
+          onPress={() => copyYesterdayData("habits")}
         >
           <Ionicons name="copy-outline" size={18} color="#fff" />
           <Text style={styles.actionButtonText}>Copy Yesterday</Text>
@@ -255,10 +275,10 @@ export default function HabitsScreen() {
 
       {/* Section Title */}
       <Text style={styles.sectionTitle}>
-        {new Date(selectedDate).toLocaleDateString('en-US', { 
-          weekday: 'long', 
-          month: 'short', 
-          day: 'numeric' 
+        {new Date(selectedDate).toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "short",
+          day: "numeric",
         })}
       </Text>
 
@@ -275,21 +295,28 @@ export default function HabitsScreen() {
               activeOpacity={0.7}
             >
               {/* Color indicator */}
-              <View style={[styles.colorIndicator, { backgroundColor: item.colorTag }]} />
-              
+              <View
+                style={[
+                  styles.colorIndicator,
+                  { backgroundColor: item.colorTag },
+                ]}
+              />
+
               {/* Habit info */}
               <View style={styles.habitInfo}>
-                <Text style={[
-                  styles.habitTitle, 
-                  item.isCompleted && styles.completedTitle
-                ]}>
+                <Text
+                  style={[
+                    styles.habitTitle,
+                    item.isCompleted && styles.completedTitle,
+                  ]}
+                >
                   {item.title}
                 </Text>
-                
+
                 {item.category && (
                   <Text style={styles.habitCategory}>{item.category}</Text>
                 )}
-                
+
                 {item.isCompleted && item.isTimeConsuming && (
                   <Text style={styles.hoursText}>
                     ⏱️ {item.completedValue} hours
@@ -298,10 +325,12 @@ export default function HabitsScreen() {
               </View>
 
               {/* Completion checkmark */}
-              <View style={[
-                styles.checkbox,
-                item.isCompleted && styles.checkboxCompleted
-              ]}>
+              <View
+                style={[
+                  styles.checkbox,
+                  item.isCompleted && styles.checkboxCompleted,
+                ]}
+              >
                 {item.isCompleted && (
                   <Ionicons name="checkmark" size={20} color="#fff" />
                 )}
@@ -310,19 +339,23 @@ export default function HabitsScreen() {
 
             {/* Action buttons */}
             <View style={styles.habitActions}>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.iconButton}
                 onPress={() => showStats(item)}
               >
-                <Ionicons name="stats-chart-outline" size={20} color="#6B7280" />
+                <Ionicons
+                  name="stats-chart-outline"
+                  size={20}
+                  color="#6B7280"
+                />
               </TouchableOpacity>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.iconButton}
                 onPress={() => handleEdit(item)}
               >
                 <Ionicons name="pencil-outline" size={20} color="#4ECDC4" />
               </TouchableOpacity>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={styles.iconButton}
                 onPress={() => handleDelete(item.id)}
               >
@@ -335,7 +368,9 @@ export default function HabitsScreen() {
           <View style={styles.emptyContainer}>
             <Ionicons name="checkmark-circle-outline" size={64} color="#ccc" />
             <Text style={styles.emptyText}>No habits yet</Text>
-            <Text style={styles.emptySubtext}>Tap + to create your first habit</Text>
+            <Text style={styles.emptySubtext}>
+              Tap + to create your first habit
+            </Text>
           </View>
         }
       />
@@ -358,12 +393,14 @@ export default function HabitsScreen() {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {editingHabit ? 'Edit Habit' : 'New Habit'}
+                {editingHabit ? "Edit Habit" : "New Habit"}
               </Text>
-              <TouchableOpacity onPress={() => {
-                setModalVisible(false);
-                resetForm();
-              }}>
+              <TouchableOpacity
+                onPress={() => {
+                  setModalVisible(false);
+                  resetForm();
+                }}
+              >
                 <Ionicons name="close" size={24} color="#666" />
               </TouchableOpacity>
             </View>
@@ -390,10 +427,10 @@ export default function HabitsScreen() {
                   <Text style={styles.label}>Time Consuming?</Text>
                   <Text style={styles.helperText}>Track hours spent</Text>
                 </View>
-                <Switch 
-                  value={isTimeConsuming} 
+                <Switch
+                  value={isTimeConsuming}
                   onValueChange={setIsTimeConsuming}
-                  trackColor={{ false: '#ddd', true: '#4ECDC4' }}
+                  trackColor={{ false: "#ddd", true: "#4ECDC4" }}
                   thumbColor="#fff"
                 />
               </View>
@@ -407,12 +444,16 @@ export default function HabitsScreen() {
                     onChangeText={setHours}
                     placeholder="1"
                     keyboardType="decimal-pad"
+                    placeholderTextColor={"#626262ff"}
                   />
                 </>
               )}
 
               <Text style={styles.label}>Color Tag</Text>
-              <ColorPicker selectedColor={colorTag} onColorSelect={setColorTag} />
+              <ColorPicker
+                selectedColor={colorTag}
+                onColorSelect={setColorTag}
+              />
 
               <View style={styles.modalButtons}>
                 <TouchableOpacity
@@ -429,7 +470,7 @@ export default function HabitsScreen() {
                   onPress={handleSave}
                 >
                   <Text style={styles.saveButtonText}>
-                    {editingHabit ? 'Update' : 'Create'}
+                    {editingHabit ? "Update" : "Create"}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -449,115 +490,143 @@ export default function HabitsScreen() {
               </TouchableOpacity>
             </View>
 
-            {selectedHabitStats && (() => {
-              const stats = calculateStats(selectedHabitStats);
-              return (
-                <ScrollView showsVerticalScrollIndicator={false}>
-                  <View style={[styles.statsCard, { borderLeftColor: selectedHabitStats.colorTag }]}>
-                    <Text style={styles.statsHabitTitle}>{selectedHabitStats.title}</Text>
-                    {selectedHabitStats.category && (
-                      <Text style={styles.statsCategory}>{selectedHabitStats.category}</Text>
-                    )}
-                  </View>
+            {selectedHabitStats &&
+              (() => {
+                const stats = calculateStats(selectedHabitStats);
+                return (
+                  <ScrollView showsVerticalScrollIndicator={false}>
+                    <View
+                      style={[
+                        styles.statsCard,
+                        { borderLeftColor: selectedHabitStats.colorTag },
+                      ]}
+                    >
+                      <Text style={styles.statsHabitTitle}>
+                        {selectedHabitStats.title}
+                      </Text>
+                      {selectedHabitStats.category && (
+                        <Text style={styles.statsCategory}>
+                          {selectedHabitStats.category}
+                        </Text>
+                      )}
+                    </View>
 
-                  <View style={styles.statsGrid}>
-                    <View style={styles.statItem}>
-                      <Text style={styles.statValue}>{stats.totalDays}</Text>
-                      <Text style={styles.statLabel}>Total Days</Text>
-                    </View>
-                    <View style={styles.statItem}>
-                      <Text style={styles.statValue}>{stats.totalStreak}</Text>
-                      <Text style={styles.statLabel}>Current Streak</Text>
-                    </View>
-                    <View style={styles.statItem}>
-                      <Text style={styles.statValue}>{stats.completionRate}%</Text>
-                      <Text style={styles.statLabel}>Completion Rate</Text>
-                    </View>
-                    {selectedHabitStats.isTimeConsuming && (
+                    <View style={styles.statsGrid}>
                       <View style={styles.statItem}>
-                        <Text style={styles.statValue}>{stats.totalHours}h</Text>
-                        <Text style={styles.statLabel}>Total Hours</Text>
+                        <Text style={styles.statValue}>{stats.totalDays}</Text>
+                        <Text style={styles.statLabel}>Total Days</Text>
                       </View>
-                    )}
-                  </View>
+                      <View style={styles.statItem}>
+                        <Text style={styles.statValue}>
+                          {stats.totalStreak}
+                        </Text>
+                        <Text style={styles.statLabel}>Current Streak</Text>
+                      </View>
+                      <View style={styles.statItem}>
+                        <Text style={styles.statValue}>
+                          {stats.completionRate}%
+                        </Text>
+                        <Text style={styles.statLabel}>Completion Rate</Text>
+                      </View>
+                      {selectedHabitStats.isTimeConsuming && (
+                        <View style={styles.statItem}>
+                          <Text style={styles.statValue}>
+                            {stats.totalHours}h
+                          </Text>
+                          <Text style={styles.statLabel}>Total Hours</Text>
+                        </View>
+                      )}
+                    </View>
 
-                  <View style={styles.statsDetails}>
-                    <View style={styles.statsRow}>
-                      <Text style={styles.statsRowLabel}>First tracked</Text>
-                      <Text style={styles.statsRowValue}>{stats.firstDay}</Text>
+                    <View style={styles.statsDetails}>
+                      <View style={styles.statsRow}>
+                        <Text style={styles.statsRowLabel}>First tracked</Text>
+                        <Text style={styles.statsRowValue}>
+                          {stats.firstDay}
+                        </Text>
+                      </View>
+                      <View style={styles.statsRow}>
+                        <Text style={styles.statsRowLabel}>Last 7 days</Text>
+                        <Text style={styles.statsRowValue}>
+                          {stats.lastWeekCount} days
+                        </Text>
+                      </View>
+                      <View style={styles.statsRow}>
+                        <Text style={styles.statsRowLabel}>Last 30 days</Text>
+                        <Text style={styles.statsRowValue}>
+                          {stats.lastMonthCount} days
+                        </Text>
+                      </View>
                     </View>
-                    <View style={styles.statsRow}>
-                      <Text style={styles.statsRowLabel}>Last 7 days</Text>
-                      <Text style={styles.statsRowValue}>{stats.lastWeekCount} days</Text>
-                    </View>
-                    <View style={styles.statsRow}>
-                      <Text style={styles.statsRowLabel}>Last 30 days</Text>
-                      <Text style={styles.statsRowValue}>{stats.lastMonthCount} days</Text>
-                    </View>
-                  </View>
-                </ScrollView>
-              );
-            })()}
+                  </ScrollView>
+                );
+              })()}
           </View>
         </View>
       </Modal>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: Colors.background,
   },
   actionsBar: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+    flexDirection: "row",
+    justifyContent: "flex-end",
     padding: 12,
-    backgroundColor: '#fff',
+    backgroundColor: Colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: Colors.border,
   },
   actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#4ECDC4',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 24,
     gap: 6,
+    shadowColor: Colors.primary,
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 6,
   },
   actionButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
     padding: 16,
-    backgroundColor: '#fff',
-    color: '#1F2937',
+    color: Colors.text,
+    backgroundColor: Colors.surface,
+    borderBottomColor: Colors.border,
+    borderBottomWidth: 1,
   },
   habitCard: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.surfaceLight,
     marginHorizontal: 16,
-    marginVertical: 6,
-    borderRadius: 12,
+    marginVertical: 8,
+    borderRadius: 14,
     padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
   },
   habitMain: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 10,
   },
   colorIndicator: {
-    width: 4,
+    width: 5,
     height: 40,
     borderRadius: 2,
     marginRight: 12,
@@ -567,131 +636,130 @@ const styles = StyleSheet.create({
   },
   habitTitle: {
     fontSize: 16,
-    fontWeight: '600',
-    color: '#1F2937',
+    fontWeight: "600",
+    color: Colors.text,
     marginBottom: 4,
   },
   completedTitle: {
-    color: '#9CA3AF',
-    textDecorationLine: 'line-through',
+    color: Colors.textMuted,
+    textDecorationLine: "line-through",
   },
   habitCategory: {
     fontSize: 13,
-    color: '#6B7280',
+    color: Colors.textSecondary,
   },
   hoursText: {
     fontSize: 13,
-    color: '#10B981',
+    color: Colors.success,
     marginTop: 2,
   },
   checkbox: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     borderWidth: 2,
-    borderColor: '#D1D5DB',
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: Colors.borderLight,
+    alignItems: "center",
+    justifyContent: "center",
   },
   checkboxCompleted: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: Colors.success,
+    borderColor: Colors.success,
   },
   habitActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 12,
-    paddingTop: 12,
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 14,
+    paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: Colors.border,
   },
   iconButton: {
     padding: 6,
   },
   emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 60,
   },
   emptyText: {
     fontSize: 18,
-    fontWeight: '600',
-    color: '#9CA3AF',
+    fontWeight: "600",
+    color: Colors.textMuted,
     marginTop: 16,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#D1D5DB',
+    color: Colors.textSecondary,
     marginTop: 4,
   },
   fab: {
-    position: 'absolute',
+    position: "absolute",
     right: 20,
     bottom: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#4ECDC4',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: Colors.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: Colors.primary,
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 10,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
+    backgroundColor: "rgba(0,0,0,0.6)",
+    justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
-    maxHeight: '85%',
+    maxHeight: "85%",
   },
   modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 20,
   },
   modalTitle: {
     fontSize: 22,
-    fontWeight: '700',
-    color: '#1F2937',
+    fontWeight: "700",
+    color: Colors.text,
   },
   label: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#374151',
+    fontWeight: "600",
+    color: Colors.textSecondary,
     marginTop: 16,
     marginBottom: 8,
   },
   helperText: {
     fontSize: 13,
-    color: '#9CA3AF',
-    marginTop: 2,
+    color: Colors.textMuted,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: Colors.borderLight,
     borderRadius: 10,
     padding: 14,
     fontSize: 16,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: Colors.surfaceLight,
+    color: Colors.text,
   },
   switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginTop: 16,
     paddingVertical: 8,
   },
   modalButtons: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
     marginTop: 24,
     marginBottom: 8,
@@ -700,90 +768,90 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     borderRadius: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   cancelButton: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: Colors.surfaceLight,
   },
   saveButton: {
-    backgroundColor: '#4ECDC4',
+    backgroundColor: Colors.primary,
   },
   cancelButtonText: {
-    color: '#6B7280',
+    color: Colors.textSecondary,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   saveButtonText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   statsModal: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.surface,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 20,
-    maxHeight: '70%',
+    maxHeight: "70%",
   },
   statsCard: {
     padding: 16,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: Colors.surfaceLight,
     borderRadius: 12,
     borderLeftWidth: 4,
     marginBottom: 20,
   },
   statsHabitTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#1F2937',
+    fontWeight: "700",
+    color: Colors.text,
     marginBottom: 4,
   },
   statsCategory: {
     fontSize: 14,
-    color: '#6B7280',
+    color: Colors.textSecondary,
   },
   statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: 12,
     marginBottom: 20,
   },
   statItem: {
     flex: 1,
-    minWidth: '45%',
-    backgroundColor: '#F9FAFB',
+    minWidth: "45%",
+    backgroundColor: Colors.surfaceLight,
     padding: 16,
     borderRadius: 12,
-    alignItems: 'center',
+    alignItems: "center",
   },
   statValue: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#4ECDC4',
+    fontSize: 26,
+    fontWeight: "700",
+    color: Colors.primary,
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 13,
-    color: '#6B7280',
-    textAlign: 'center',
+    color: Colors.textMuted,
+    textAlign: "center",
   },
   statsDetails: {
     gap: 12,
   },
   statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: Colors.border,
   },
   statsRowLabel: {
     fontSize: 15,
-    color: '#6B7280',
+    color: Colors.textSecondary,
   },
   statsRowValue: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#1F2937',
+    fontWeight: "600",
+    color: Colors.text,
   },
 });
