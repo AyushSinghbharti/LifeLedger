@@ -2,13 +2,16 @@ import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC6Ufq_WWs4b0Fo2ciKT8Bp2fCzM7dsZ84",
-  authDomain: "habitualtracker-63d5f.firebaseapp.com",
-  projectId: "habitualtracker-63d5f",
-  storageBucket: "habitualtracker-63d5f.firebasestorage.app",
-  messagingSenderId: "201756329561",
-  appId: "1:201756329561:web:dde430b728ac290a99d348"
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
+
+export default firebaseConfig;
+
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
