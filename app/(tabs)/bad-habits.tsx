@@ -114,51 +114,68 @@ export default function BadHabitsScreen() {
     await updateBadHabit(id, { entries: newEntries });
   };
 
-  const calculateStats = (badHabit: BadHabit) => {
-    const entries = badHabit.entries || {};
-    const dates = Object.keys(entries);
+const calculateStats = (badHabit: BadHabit) => {
+  const entries = badHabit.entries || {};
+  const dates = Object.keys(entries);
 
-    if (dates.length === 0) {
-      return {
-        totalOccurrences: 0,
-        firstLogged: 'N/A',
-        avgPerDay: '0.0',
-        avgPerWeek: '0.0',
-        avgPerMonth: '0.0',
-        lastWeekTotal: 0,
-        lastMonthTotal: 0,
-      };
-    }
-
-    const sortedDates = dates.sort();
-    const firstLogged = sortedDates[0];
-    const totalOccurrences = dates.reduce((sum, date) => sum + entries[date], 0);
-
-    const today = new Date();
-    const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const oneMonthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
-
-    const lastWeekDates = dates.filter((d) => new Date(d) >= oneWeekAgo);
-    const lastMonthDates = dates.filter((d) => new Date(d) >= oneMonthAgo);
-
-    const lastWeekTotal = lastWeekDates.reduce((sum, date) => sum + entries[date], 0);
-    const lastMonthTotal = lastMonthDates.reduce((sum, date) => sum + entries[date], 0);
-
-    const daysSinceFirst = Math.floor((today.getTime() - new Date(firstLogged).getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    const avgPerDay = totalOccurrences / daysSinceFirst;
-    const avgPerWeek = avgPerDay * 7;
-    const avgPerMonth = avgPerDay * 30;
-
+  if (dates.length === 0) {
     return {
-      totalOccurrences,
-      firstLogged: new Date(firstLogged).toLocaleDateString(),
-      avgPerDay: avgPerDay.toFixed(1),
-      avgPerWeek: avgPerWeek.toFixed(1),
-      avgPerMonth: avgPerMonth.toFixed(1),
-      lastWeekTotal,
-      lastMonthTotal,
+      totalOccurrences: 0,
+      firstLogged: 'N/A',
+      avgPerDay: '0.0',
+      avgPerWeek: '0.0',
+      avgPerMonth: '0.0',
+      lastWeekTotal: 0,
+      lastMonthTotal: 0,
     };
+  }
+
+  const sortedDates = dates.sort();
+  const firstLogged = sortedDates[0];
+  const totalOccurrences = dates.reduce((sum, date) => sum + entries[date], 0);
+
+  const today = new Date();
+  const oneWeekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const oneMonthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  const lastWeekDates = dates.filter((d) => new Date(d) >= oneWeekAgo);
+  const lastMonthDates = dates.filter((d) => new Date(d) >= oneMonthAgo);
+
+  const lastWeekTotal = lastWeekDates.reduce((sum, date) => sum + entries[date], 0);
+  const lastMonthTotal = lastMonthDates.reduce((sum, date) => sum + entries[date], 0);
+
+  // Use actual date range, not total time since first log
+  const firstDate = new Date(firstLogged);
+  const totalDaysActive = Math.max(
+    Math.floor((today.getTime() - firstDate.getTime()) / (1000 * 60 * 60 * 24)) + 1,
+    1
+  );
+
+  // Average per day (based on actual days tracked)
+  const avgPerDay = totalOccurrences / totalDaysActive;
+
+  // Weekly/monthly averages should depend on *active data range*, not fixed 7/30-day multipliers
+  const avgPerWeek =
+    totalDaysActive < 7
+      ? totalOccurrences // not enough data — show total for week so far
+      : (totalOccurrences / totalDaysActive) * 7;
+
+  const avgPerMonth =
+    totalDaysActive < 30
+      ? (totalOccurrences / totalDaysActive) * totalDaysActive // scale realistically
+      : (totalOccurrences / totalDaysActive) * 30;
+
+  return {
+    totalOccurrences,
+    firstLogged: new Date(firstLogged).toLocaleDateString(),
+    avgPerDay: avgPerDay.toFixed(1),
+    avgPerWeek: avgPerWeek.toFixed(1),
+    avgPerMonth: avgPerMonth.toFixed(1),
+    lastWeekTotal,
+    lastMonthTotal,
   };
+};
+
 
   const showStats = (badHabit: BadHabit) => {
     setSelectedBadHabitStats(badHabit);
