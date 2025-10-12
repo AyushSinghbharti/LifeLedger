@@ -12,12 +12,14 @@ import {
   Alert,
 } from "react-native";
 import { Calendar } from "react-native-calendars";
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useHabitStore } from "../../store/useHabitStore";
 import { ColorPicker } from "../../components/ColorPicker";
 import { AutoSuggestInput } from "../../components/AutoSuggestInput";
 import { Colors } from "../../constants/colors";
 import { Habit } from "../../types";
+import { HabitsSkeleton } from "../../components/HabitsSkeleton";
+import { SkeletonLoader } from "../../components/SkeletonLoader";
 
 export default function HabitsScreen() {
   const {
@@ -32,6 +34,7 @@ export default function HabitsScreen() {
     loadHabits,
   } = useHabitStore();
 
+  const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [statsModalVisible, setStatsModalVisible] = useState(false);
@@ -64,26 +67,92 @@ export default function HabitsScreen() {
       return;
     }
 
-    const habitData = {
-      title: title.trim(),
-      category: category.trim(),
-      isTimeConsuming,
-      hours: isTimeConsuming ? parseFloat(hours) || 0 : 0,
-      colorTag,
-      createdAt: editingHabit?.createdAt || new Date().toISOString(),
-      completedDates: editingHabit?.completedDates || {},
-    };
+    setLoading(true); // start spinner
+    try {
+      const habitData = {
+        title: title.trim(),
+        category: category.trim(),
+        isTimeConsuming,
+        hours: isTimeConsuming ? parseFloat(hours) || 0 : 0,
+        colorTag,
+        createdAt: editingHabit?.createdAt || new Date().toISOString(),
+        completedDates: editingHabit?.completedDates || {},
+      };
 
-    if (editingHabit) {
-      await updateHabit(editingHabit.id, habitData);
-    } else {
-      await addHabit(habitData);
+      if (editingHabit) await updateHabit(editingHabit.id, habitData);
+      else await addHabit(habitData);
+
+      setModalVisible(false);
+      resetForm();
+    } catch (err) {
+      console.error(err);
+      Alert.alert("Error", "Something went wrong. Try again.");
+    } finally {
+      setLoading(false);
     }
-
-    setModalVisible(false);
-    resetForm();
   };
 
+  const handleDelete = async (id: string) => {
+    Alert.alert("Delete Habit", "Are you sure you want to delete this habit?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          setLoading(true);
+          try {
+            await deleteHabit(id);
+          } finally {
+            setLoading(false);
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleToggleCompletion = async (habit: Habit) => {
+    setLoading(true);
+    try {
+      if (habit.isTimeConsuming) {
+        const currentValue = habit.completedDates?.[selectedDate];
+        Alert.prompt(
+          "Hours Spent",
+          `How many hours did you spend on "${habit.title}"?`,
+          [
+            {
+              text: "Cancel",
+              style: "cancel",
+              onPress: () => setLoading(false),
+            },
+            {
+              text: "Save",
+              onPress: async (value) => {
+                const hoursValue = parseFloat(value || "0");
+                if (hoursValue > 0) {
+                  await toggleHabitCompletion(
+                    habit.id,
+                    selectedDate,
+                    hoursValue
+                  );
+                }
+                setLoading(false);
+              },
+            },
+          ],
+          "plain-text",
+          typeof currentValue === "number"
+            ? currentValue.toString()
+            : habit.hours?.toString() || "1"
+        );
+      } else {
+        await toggleHabitCompletion(habit.id, selectedDate);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
   const handleEdit = (habit: Habit) => {
     setEditingHabit(habit);
     setTitle(habit.title);
@@ -92,41 +161,6 @@ export default function HabitsScreen() {
     setHours(habit.hours?.toString() || "");
     setColorTag(habit.colorTag);
     setModalVisible(true);
-  };
-
-  const handleDelete = async (id: string) => {
-    Alert.alert("Delete Habit", "Are you sure you want to delete this habit?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: () => deleteHabit(id) },
-    ]);
-  };
-
-  const handleToggleCompletion = (habit: Habit) => {
-    if (habit.isTimeConsuming) {
-      const currentValue = habit.completedDates?.[selectedDate];
-      Alert.prompt(
-        "Hours Spent",
-        `How many hours did you spend on "${habit.title}"?`,
-        [
-          { text: "Cancel", style: "cancel" },
-          {
-            text: "Save",
-            onPress: (value) => {
-              const hoursValue = parseFloat(value || "0");
-              if (hoursValue > 0) {
-                toggleHabitCompletion(habit.id, selectedDate, hoursValue);
-              }
-            },
-          },
-        ],
-        "plain-text",
-        typeof currentValue === "number"
-          ? currentValue.toString()
-          : habit.hours?.toString() || "1"
-      );
-    } else {
-      toggleHabitCompletion(habit.id, selectedDate);
-    }
   };
 
   const calculateStats = (habit: Habit) => {
@@ -238,6 +272,9 @@ export default function HabitsScreen() {
     ...new Set(habits.map((h) => h.category).filter(Boolean)),
   ] as string[];
 
+  if (loading) {
+    return <HabitsSkeleton />
+  }
   return (
     <View style={styles.container}>
       {/* Calendar */}
@@ -568,6 +605,34 @@ export default function HabitsScreen() {
   );
 }
 const styles = StyleSheet.create({
+  loadingOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 999,
+  },
+  loadingBox: {
+    backgroundColor: Colors.surface,
+    padding: 20,
+    borderRadius: 14,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 10,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    fontWeight: "600",
+    color: Colors.text,
+  },
+
   container: {
     flex: 1,
     backgroundColor: Colors.background,
